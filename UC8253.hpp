@@ -224,18 +224,47 @@ class UC8253 {
 		void drawChar(const uint16_t x, const uint16_t y, const char c) {
 			bitmap(x, y, 1, 8, BLACK, FONT_SEL(pearlbasic_8x8, c));
 		}
-		void rect(const uint16_t x, const uint16_t y, const uint16_t w, const uint16_t h, uint8_t boolvalue, uint8_t fill=true) {
-			/* First and last bytes may not be full bytes */
+		void rect(const uint16_t x, const uint16_t y, const uint16_t w, const uint16_t h, uint8_t bool_value, uint8_t fill=true) {
+			/* If the first byte is not the last byte
+			 * then there exist bytes which we can just
+			 * fill
+			 * */
 
+			uint16_t byte_x=((x>>3)+1), byte_x_end=((x+w)>>3), sy, sx;
 			if (fill) {
+				uint8_t head=(8-(((x>>3)+1)<<3)+x), tail=(x+w-((((x+w)>>3)<<3)));
+				for (sy=y;sy<=(y+h);sy++) {
+					memset(fb+(sy*(width>>3)+(byte_x)), bool_value, (size_t)(byte_x_end-byte_x));
+					memset(fb+(sy*(width>>3)+(byte_x-1)), bool_value ? 0xff>>head : ~(0xff>>head), sizeof(char));
+					memset(fb+(sy*(width>>3)+(byte_x_end)), bool_value ? 0xff>>tail<<tail : ~(0xff>>tail<<tail), sizeof(char));
+				}
+				/*	(((x>>3)+1)<<3)-x  : -> number of pixels in the start
+				 *	0xff>>(8 - n) for n pixels
+				 *	x+w - ((((x+w)>>3)<<3)) : -> number of pixels in the end
+				 * */
+			} else {
+				memset(fb+(y*(width>>3)+(byte_x)), bool_value, (size_t)(byte_x_end-byte_x));
+				memset(fb+((y+h)*(width>>3)+(byte_x)), bool_value, (size_t)(byte_x_end-byte_x));
+				for (sy=y+1;sy<(y+h);sy++) {
+					pixel(x, sy, bool_value);
+					pixel(x+w, sy, bool_value);
+				}
+				for (sx=x;sx<((x>>3)+1)<<3;sx++) {
+					pixel(sx, y, bool_value);
+					pixel(sx, sy, bool_value);
+				}
+				for (sx=(((x+w)>>3)<<3);sx<=(x+w);sx++) {
+					pixel(sx, y, bool_value);
+					pixel(sx, sy, bool_value);
+				}
 			}
 		}
 		void setUpsideDown(uint8_t bool_value) {
 			this->upside_down=!!bool_value;
 			this->panelSetting();
 		}
-		void printf(const uint16_t x, const uint16_t y, const char *fmt, ...) {
-			char pstring[max_string_size];
+		void printf(uint16_t x, uint16_t y, char *fmt, ...) {
+			char pstring[this->max_string_size];
 			va_list args;
 			char c;
 			uint16_t cx=x, cy=y, i;
