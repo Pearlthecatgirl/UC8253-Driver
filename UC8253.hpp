@@ -70,6 +70,7 @@ class UC8253 {
 				oldfb=(uint8_t *)malloc(sizeof(uint8_t)*fbsiz);
 				memset(oldfb, 0xff, sizeof(uint8_t)*fbsiz);
 				this->refMode=FULL;
+				this->upside_down=0;
 			}
 		bool begin(SPIClass *spi=new SPIClass(HSPI)) {
 			pinMode(cs, OUTPUT);
@@ -217,8 +218,9 @@ class UC8253 {
 			if (fill) {
 			}
 		}
-		void change_Orientation(uint8_t orientation) {
-			this->orientation=orientation;
+		void setUpsideDown(uint8_t bool_value) {
+			this->upside_down=bool_value;
+			this->panelSetting();
 		}
 		void printf(const uint16_t x, const uint16_t y, const char *fmt, ...) {
 			char pstring[max_string_size];
@@ -354,7 +356,7 @@ class UC8253 {
 	private:
 		SPIClass *scrSPI;
 		uint8_t *fb, *oldfb; /*Only let edit fb, oldfb should not be editable*/
-		uint8_t scl, sda, res, dc, cs, busy, printc_locked, orientation; 
+		uint8_t scl, sda, res, dc, cs, busy, printc_locked, upside_down; 
 		uint16_t max_string_size;
 		uint32_t width, height, rst_counter, printc_cx, printc_cy;
 		size_t fbsiz;
@@ -419,9 +421,10 @@ class UC8253 {
 				hex1=0b10;
 			} else if (height>240) {
 				hex1=0b01;
+			} else {
+				hex1=0b00;
 			}
-			hex1=hex1<<6;
-			hex1|=0b00010011;
+			hex1=(((((hex1<<2)|1)<<2)|(this->upside_down ? 0 : 3))<<2|3);
 			hex2=0x0d;
 
 			command(0x00); /* PANEL SETTING: PSR*/
@@ -445,7 +448,6 @@ class UC8253 {
 			 * NORG		:	VCOM during display 0b0 
 			 * VCM_LUTZ	:	default value 0b1
 			 * */
-
 		}
 		bool waitBusy(uint32_t wait=10000) {
 			uint32_t start=millis();
