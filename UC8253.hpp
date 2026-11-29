@@ -134,12 +134,18 @@ class UC8253 {
 
 			command(0x10);
 			uint32_t i;
-			for (i=0;i<fbsiz;i++) {
-				data(oldfb[i]);
+			/*uhhh... TODO*/
+			if (!oldrotated) {
+				for (i=0;i<fbsiz;i++) data(oldfb[i]);
+			} else {
+
 			}
+
 			command(0x13);
-			for (i=0;i<fbsiz;i++) {
-				data(fb[i]);
+			if (!rotated) {
+				for (i=0;i<fbsiz;i++) data(fb[i]);
+			} else {
+
 			}
 
 			/* Refresh sequence */
@@ -195,6 +201,7 @@ class UC8253 {
 
 			command(0x92); /*exit partial refresh mode*/
 
+			oldrotated=rotated;
 			tmpptr=oldfb;
 			oldfb=fb;
 			fb=tmpptr;
