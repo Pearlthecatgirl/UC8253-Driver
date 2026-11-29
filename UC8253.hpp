@@ -8,6 +8,11 @@
 #define WHITE 1
 #define BLACK 0
 
+#define UP 		1
+#define DOWN 	2
+#define LEFT	3
+#define RIGHT 	4
+
 /* Basic operation flow
  *
  * assume serial is setup
@@ -206,7 +211,16 @@ class UC8253 {
 		void drawChar(const uint16_t x, const uint16_t y, const char c) {
 			bitmap(x, y, 1, 8, BLACK, FONT_SEL(pearlbasic_8x8, c));
 		}
-		void printf(uint16_t x, uint16_t y, char *fmt, ...) {
+		void rect(const uint16_t x, const uint16_t y, const uint16_t w, const uint16_t h, uint8_t boolvalue, uint8_t fill=true) {
+			/* First and last bytes may not be full bytes */
+
+			if (fill) {
+			}
+		}
+		void change_Orientation(uint8_t orientation) {
+			this->orientation=orientation;
+		}
+		void printf(const uint16_t x, const uint16_t y, const char *fmt, ...) {
 			char pstring[max_string_size];
 			va_list args;
 			char c;
@@ -340,7 +354,7 @@ class UC8253 {
 	private:
 		SPIClass *scrSPI;
 		uint8_t *fb, *oldfb; /*Only let edit fb, oldfb should not be editable*/
-		uint8_t scl, sda, res, dc, cs, busy, printc_locked; 
+		uint8_t scl, sda, res, dc, cs, busy, printc_locked, orientation; 
 		uint16_t max_string_size;
 		uint32_t width, height, rst_counter, printc_cx, printc_cy;
 		size_t fbsiz;
@@ -355,24 +369,7 @@ class UC8253 {
 			command(0x04); /* POWER ON: PON*/
 			WAIT_FAILURE("POWER ON Sequence", 5);
 
-			command(0x00); /* PANEL SETTING: PSR*/
-			data(0xdf);
-			/* RES1|RES0 : 	RESOLUTION 0b11 ->480x240
-			 * REG		 : 	0b0 -> load lut from otp
-			 * KW/R		 : 	0b1 -> bw only
-			 * UD		 : 	gate scan direction 0b1 -> scan up
-			 * SHL		 : 	src shift direction 0b1 -> shift right
-			 * SHD_N	 : 	booster switch 0b1 -> booster on
-			 * RST_N	 : 	soft reset 0b1 -> no reset
-			 * */
-			data(0x0d);
-			/* DC|DC|DC : 	3 bits don't care
-			 * VCMZ		:	VCOM Hi-Z state function 0b0 -> no effect
-			 * TS_AUTO	:	Temp sensor activation 0b1
-			 * TIEG		:	VGL state function 0b1
-			 * NORG		:	VCOM during display 0b0 
-			 * VCM_LUTZ	:	default value 0b1
-			 * */
+			panelSetting();
 			command(0x01); /* POWER setting: PWR */
 			data(0x03); /*Default settings */
 			data(0x10); /*Default settings */
@@ -410,6 +407,45 @@ class UC8253 {
 			digitalWrite(cs, LOW);
 			scrSPI->transfer(dat);
 			digitalWrite(cs, HIGH);
+		}
+		void panelSetting(void) {
+			uint8_t hex1=0, hex2;
+
+			ASSERT(height<=480, height_maximum_is_480);
+			ASSERT(width<=240, width_maximum_is_240);
+			if (height>400) {
+				hex1=0b11;
+			} else if (height>320) {
+				hex1=0b10;
+			} else if (height>240) {
+				hex1=0b01;
+			}
+			hex1=hex1<<6;
+			hex1|=0b00010011;
+			hex2=0x0d;
+
+			command(0x00); /* PANEL SETTING: PSR*/
+			//data(0xdf);
+			// 0b11010011 for upside down
+			// 0b11011111 for upside up
+			data(hex1);
+			/* RES1|RES0 : 	RESOLUTION 0b11 ->480x240
+			 * REG		 : 	0b0 -> load lut from otp
+			 * KW/R		 : 	0b1 -> bw only
+			 * UD		 : 	gate scan direction 0b1 -> scan up
+			 * SHL		 : 	src shift direction 0b1 -> shift right
+			 * SHD_N	 : 	booster switch 0b1 -> booster on
+			 * RST_N	 : 	soft reset 0b1 -> no reset
+			 * */
+			data(hex2);
+			/* DC|DC|DC : 	3 bits don't care
+			 * VCMZ		:	VCOM Hi-Z state function 0b0 -> no effect
+			 * TS_AUTO	:	Temp sensor activation 0b1
+			 * TIEG		:	VGL state function 0b1
+			 * NORG		:	VCOM during display 0b0 
+			 * VCM_LUTZ	:	default value 0b1
+			 * */
+
 		}
 		bool waitBusy(uint32_t wait=10000) {
 			uint32_t start=millis();
