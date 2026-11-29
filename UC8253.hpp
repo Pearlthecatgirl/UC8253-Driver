@@ -71,6 +71,8 @@ class UC8253 {
 				memset(oldfb, 0xff, sizeof(uint8_t)*fbsiz);
 				this->refMode=FULL;
 				this->upside_down=0;
+				this->rotated=0;
+				this->oldrotated=0;
 			}
 		bool begin(SPIClass *spi=new SPIClass(HSPI)) {
 			pinMode(cs, OUTPUT);
@@ -99,6 +101,9 @@ class UC8253 {
 		void setrefreshMode(const UC8253_refreshType ref) {
 			this->refMode=ref;
 		}
+		void setRotated(uint8_t bool_value) {
+			this->rotated=!!bool_value;
+		}
 		void setRAMStartStop(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey) {
 			ASSERT(sx > 0 && sy > 0, RAM_START_STOP_OUTOFBOUNDS);
 			ASSERT(ex > 0 && ey > 0, RAM_START_STOP_OUTOFBOUNDS);
@@ -118,7 +123,7 @@ class UC8253 {
 		}
 		void pixel(const uint16_t x, const uint16_t y, const uint8_t bool_value) {
 			uint8_t tmpbuf=flip_byte(fb[y*(width>>3)+(x>>3)]);
-			tmpbuf=(tmpbuf&~(1<<(x%8)))|(bool_value<<(x%8));
+			tmpbuf=(tmpbuf&~(1<<(x%8)))|((!!bool_value)<<(x%8));
 			fb[y*(width>>3)+(x>>3)]=flip_byte(tmpbuf);
 		}
 		bool sendfb(void) {
@@ -219,7 +224,7 @@ class UC8253 {
 			}
 		}
 		void setUpsideDown(uint8_t bool_value) {
-			this->upside_down=bool_value;
+			this->upside_down=!!bool_value;
 			this->panelSetting();
 		}
 		void printf(const uint16_t x, const uint16_t y, const char *fmt, ...) {
@@ -338,7 +343,7 @@ class UC8253 {
 						 * equiv to !C != !B
 						 *
 						 * */
-						if ((bool_value!=WHITE) != (((bm[r*bytew+c] & (0x80 >> b))>>(7-b))!=1)) {
+						if (((!!bool_value)!=WHITE) != (((bm[r*bytew+c] & (0x80 >> b))>>(7-b))!=1)) {
 							pixel(x+b+(c*8), y+r, 0);
 						} else {
 							pixel(x+b+(c*8), y+r, 1);
@@ -356,7 +361,7 @@ class UC8253 {
 	private:
 		SPIClass *scrSPI;
 		uint8_t *fb, *oldfb; /*Only let edit fb, oldfb should not be editable*/
-		uint8_t scl, sda, res, dc, cs, busy, printc_locked, upside_down; 
+		uint8_t scl, sda, res, dc, cs, busy, printc_locked, upside_down, rotated, oldrotated; 
 		uint16_t max_string_size;
 		uint32_t width, height, rst_counter, printc_cx, printc_cy;
 		size_t fbsiz;
