@@ -359,6 +359,11 @@ class UC8253 {
 				this->printc_cy=cy;
 			}
 		}
+		void line(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey, const uint8_t bool_value) {
+			uint16_t dx=ex-sx, dy=ey-sy;
+			if (abs(dx)>abs(dy)) line_h(sx, sy, ex, ey, bool_value, dx, dy);
+			else line_v(sx, sy, ex, ey, bool_value, dx, dy);
+		}
 		void print_c(const uint16_t x, const uint16_t y, char *fmt, ...) {
 			printc_cx=x;
 			printc_cy=y;
@@ -500,6 +505,28 @@ class UC8253 {
 			 * NORG		:	VCOM during display 0b0 
 			 * VCM_LUTZ	:	default value 0b1
 			 * */
+		}
+		void line_h(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey, const uint8_t bool_value, const uint16_t dx, const uint16_t dy) {
+			uint16_t D=dy<<1-dx, y=sy, x;
+
+			for (x=sx;x<ex;x++) {
+				pixel(x, y, !!bool_value);
+				if (D>0) {
+					y++;
+					D+=(dy-dx)<<1;
+				} else D+=dy<<1;
+			}
+		}
+		void line_v(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey, const uint8_t bool_value, const uint16_t dx, const uint16_t dy) {
+			uint16_t D=dx<<1-dy, x=sx, y;
+
+			for (y=sy;y<ey;y++) {
+				pixel(x, y, !!bool_value);
+				if (D>0) {
+					x++;
+					D+=(dx-dy)<<1;
+				} else D+=dx<<1;
+			}
 		}
 		bool waitBusy(uint32_t wait=10000) {
 			uint32_t start=millis();
