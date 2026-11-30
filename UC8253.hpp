@@ -214,8 +214,9 @@ class UC8253 {
 				this->fb[i]=value;
 			}
 		}
-		void setfb(const uint8_t value, size_t size, const size_t start) {
+		void setfb(const uint8_t value, const size_t size, const size_t start) {
 			ASSERT(start<size, size_must_be_greater_than_start);
+			ASSERT(start+size<fbsiz, newsize_greater_than_bufsiz);
 			size_t i;
 			for (i=start;i<size;i++) {
 				this->fb[size]=value;
@@ -387,6 +388,8 @@ class UC8253 {
 						 * equiv to !C != !B
 						 *
 						 * */
+						if (c>this->width) continue;
+						if (r>this->height) return;
 						if (((!!bool_value)!=WHITE) != (((bm[r*bytew+c] & (0x80 >> b))>>(7-b))!=1)) {
 							pixel(x+b+(c*8), y+r, 0);
 						} else {
