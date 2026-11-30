@@ -73,6 +73,8 @@ class UC8253 {
 				this->upside_down=0;
 				this->rotated=0;
 				this->oldrotated=0;
+				this->printc_cx=0;
+				this->printc_cy=0;
 			}
 		bool begin(SPIClass *spi=new SPIClass(HSPI)) {
 			pinMode(cs, OUTPUT);
@@ -222,8 +224,8 @@ class UC8253 {
 				this->fb[size]=value;
 			}
 		}
-		void drawChar(const uint16_t x, const uint16_t y, const char c) {
-			bitmap(x, y, 1, 8, BLACK, FONT_SEL(pearlbasic_8x8, c));
+		void drawChar(const uint16_t x, const uint16_t y, uint8_t bool_value, const char c) {
+			bitmap(x, y, 1, 8, !!bool_value, FONT_SEL(pearlbasic_8x8, c));
 		}
 		void rect(const uint16_t x, const uint16_t y, const uint16_t w, const uint16_t h, uint8_t bool_value, uint8_t fill=true) {
 			/* If the first byte is not the last byte
@@ -371,6 +373,14 @@ class UC8253 {
 			va_list args;
 			va_start(args, fmt);
 			printf(x, y, fmt, args);
+			va_end(args);
+			printc_locked=0;
+		}
+		void print_c(char *fmt, ...) {
+			printc_locked=1;
+			va_list args;
+			va_start(args, fmt);
+			printf(printc_cx, printc_cy, fmt, args);
 			va_end(args);
 			printc_locked=0;
 		}
