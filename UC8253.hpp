@@ -232,13 +232,19 @@ class UC8253 {
 
 			uint16_t byte_x=((x>>3)+1), byte_x_end=((x+w)>>3), sy, sx;
 			if (fill) {
-				uint8_t head=(8-(((x>>3)+1)<<3)+x), tail=(x+w-((((x+w)>>3)<<3)));
-				for (sy=y;sy<=(y+h);sy++) {
-					memset(fb+(sy*(width>>3)+(byte_x)), bool_value, (size_t)(byte_x_end-byte_x));
-					memset(fb+(sy*(width>>3)+(byte_x-1)), ~(0xff>>head), sizeof(char));
-					memset(fb+(sy*(width>>3)+(byte_x_end)), ~(0xff>>tail<<tail), sizeof(char));
-					//memset(fb+(sy*(width>>3)+(byte_x-1)), bool_value ? 0xff>>head : ~(0xff>>head), sizeof(char));
-					//memset(fb+(sy*(width>>3)+(byte_x_end)), bool_value ? 0xff>>tail<<tail : ~(0xff>>tail<<tail), sizeof(char));
+				uint8_t head=(8-(((x>>3)+1)<<3)+x), tail=(x+w-(((((x+w)>>3)+1)<<3)));
+				if (!!bool_value==BLACK) {
+					for (sy=y;sy<=(y+h);sy++) {
+						memset(fb+(sy*(width>>3)+(byte_x-1)), ~(0xff>>head), sizeof(char));
+						memset(fb+(sy*(width>>3)+(byte_x_end)), (0xff>>tail<<tail), sizeof(char));
+						memset(fb+(sy*(width>>3)+(byte_x)), bool_value*0xff, (size_t)(byte_x_end-byte_x));
+					}
+				} else {
+					for (sy=y;sy<=(y+h);sy++) {
+						memset(fb+(sy*(width>>3)+(byte_x-1)), (0xff>>head), sizeof(char));
+						memset(fb+(sy*(width>>3)+(byte_x_end)), ~(0xff>>tail<<tail), sizeof(char));
+						memset(fb+(sy*(width>>3)+(byte_x)), bool_value*0xff, (size_t)(byte_x_end-byte_x));
+					}
 				}
 				/*	(((x>>3)+1)<<3)-x  : -> number of pixels in the start
 				 *	0xff>>(8 - n) for n pixels
