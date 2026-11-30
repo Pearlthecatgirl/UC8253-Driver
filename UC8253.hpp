@@ -274,7 +274,7 @@ class UC8253 {
 			this->upside_down=!!bool_value;
 			this->panelSetting();
 		}
-		void printf(uint16_t x, uint16_t y, char *fmt, ...) {
+		void printf(const uint16_t x, const uint16_t y, const uint8_t bool_value, const char *fmt, ...) {
 			char pstring[this->max_string_size];
 			va_list args;
 			char c;
@@ -308,7 +308,7 @@ class UC8253 {
 						default: break;
 					}
 				} else if ((uint8_t)c<=(uint8_t)'~') {
-					drawChar(cx, cy, c);
+					drawChar(cx, cy, !!bool_value, c);
 					cx+=8;
 				} else continue; /* ignore everything else for now */
 			}
@@ -318,7 +318,7 @@ class UC8253 {
 				this->printc_cy=cy;
 			}
 		}
-		void printf(uint16_t x, uint16_t y, char *fmt, va_list va_args) {
+		void printf(const uint16_t x, const uint16_t y, const uint8_t bool_value, const char *fmt, va_list va_args) {
 			char *pstring;
 			char c;
 			uint16_t cx=x, cy=y, i;
@@ -351,7 +351,7 @@ class UC8253 {
 						default: break;
 					}
 				} else if ((uint8_t)c<=(uint8_t)'~') {
-					drawChar(cx, cy, c);
+					drawChar(cx, cy, !!bool_value, c);
 					cx+=8;
 				} else continue; /* ignore everything else for now */
 			}
@@ -366,21 +366,21 @@ class UC8253 {
 			if (abs(dx)>abs(dy)) line_h(sx, sy, ex, ey, bool_value, dx, dy);
 			else line_v(sx, sy, ex, ey, bool_value, dx, dy);
 		}
-		void print_c(const uint16_t x, const uint16_t y, char *fmt, ...) {
+		void print_c(const uint16_t x, const uint16_t y, const uint8_t bool_value, char *fmt, ...) {
 			printc_cx=x;
 			printc_cy=y;
 			printc_locked=1;
 			va_list args;
 			va_start(args, fmt);
-			printf(x, y, fmt, args);
+			printf(x, y, !!bool_value, fmt, args);
 			va_end(args);
 			printc_locked=0;
 		}
-		void print_c(char *fmt, ...) {
+		void print_c(const uint8_t bool_value, char *fmt, ...) {
 			printc_locked=1;
 			va_list args;
 			va_start(args, fmt);
-			printf(printc_cx, printc_cy, fmt, args);
+			printf(printc_cx, printc_cy, !!bool_value, fmt, args);
 			va_end(args);
 			printc_locked=0;
 		}
