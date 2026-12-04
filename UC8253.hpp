@@ -69,6 +69,7 @@ class UC8253 {
 				fb=(uint8_t *)malloc(sizeof(uint8_t)*fbsiz);
 				oldfb=(uint8_t *)malloc(sizeof(uint8_t)*fbsiz);
 				memset(oldfb, 0xff, sizeof(uint8_t)*fbsiz);
+				memset(fb, 0xff, sizeof(uint8_t)*fbsiz);
 				this->refMode=FULL;
 				this->upside_down=0;
 				this->rotated=0;
@@ -274,6 +275,51 @@ class UC8253 {
 			this->upside_down=!!bool_value;
 			this->panelSetting();
 		}
+		void nprintf(const uint16_t n, const uint16_t x, const uint16_t y, const uint8_t bool_value, const char *fmt, ...) {
+			char pstring[this->max_string_size];
+			va_list args;
+			char c;
+			uint16_t cx=x, cy=y, i;
+
+			va_start(args, fmt);
+			vsprintf(pstring, fmt, args);
+			va_end(args);
+
+			while ((c=*(pstring+i++))!=0) {
+				if (cx>=width) {
+					cx=0;
+					cy+=8;
+				}
+				if (cy>=height) return; /* Ignore all else */
+				if (i>=n) return;
+
+				if ((uint8_t)c<(uint8_t)' ') {
+					switch ((uint8_t)c) {
+						case (uint8_t)'\0':
+							return;
+						case (uint8_t)'\n':
+							cy+=8;
+							cx=0;
+							break;
+						case (uint8_t)'\t':
+							cx+=16;
+							break;
+						case (uint8_t)'\r':
+							cx=0;
+							break;
+						default: break;
+					}
+				} else if ((uint8_t)c<=(uint8_t)'~') {
+					drawChar(cx, cy, !!bool_value, c);
+					cx+=8;
+				} else continue; /* ignore everything else for now */
+			}
+			/* Bad behaviour, but whatever, im lazy */
+			if (!printc_locked) {
+				this->printc_cx=cx;
+				this->printc_cy=cy;
+			}
+		}
 		void printf(const uint16_t x, const uint16_t y, const uint8_t bool_value, const char *fmt, ...) {
 			char pstring[this->max_string_size];
 			va_list args;
@@ -419,7 +465,9 @@ class UC8253 {
 				this->printc_cy=y+r;
 			}
 		}
-
+		uint8_t *fbr(void) {
+			return this->fb;
+		}
 	private:
 		SPIClass *scrSPI;
 		uint8_t *fb, *oldfb; /*Only let edit fb, oldfb should not be editable*/
