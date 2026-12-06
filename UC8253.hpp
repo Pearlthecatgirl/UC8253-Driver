@@ -70,6 +70,7 @@ class UC8253 {
 				oldfb=(uint8_t *)malloc(sizeof(uint8_t)*fbsiz);
 				memset(oldfb, 0xff, sizeof(uint8_t)*fbsiz);
 				memset(fb, 0xff, sizeof(uint8_t)*fbsiz);
+				this->rst_counter=0;
 				this->refMode=FULL;
 				this->upside_down=0;
 				this->rotated=0;
@@ -132,7 +133,8 @@ class UC8253 {
 		bool sendfb(void) {
 			uint8_t *tmpptr;
 			/* Set partial refresh data */
-			setRAMStartStop(1, 1, width-1, height-1); /* 1 indexed. */
+			//setRAMStartStop(1, 1, width-1, height-1); /* 1 indexed. */
+			setRAMStartStop(1, 1, width, height); /* 1 indexed. */
 			command(0x91); /*PTIN*/
 
 			command(0x10);
@@ -195,8 +197,8 @@ class UC8253 {
 					/*THIS SHOULD NOT HAPPEN*/
 					break;
 			}
-			command(0x50);
-			data(0x97);
+			//command(0x50);
+			//data(0x97);
 
 			command(0x12);/* refresh */
 
@@ -213,17 +215,19 @@ class UC8253 {
 		}
 		void setfb(const uint8_t value) {
 			size_t i;
-			for (i=0;i<fbsiz;i++) {
-				this->fb[i]=value;
-			}
+			memset(fb, value, fbsiz);
+			//for (i=0;i<fbsiz;i++) {
+			//	this->fb[i]=value;
+			//}
 		}
 		void setfb(const uint8_t value, const size_t size, const size_t start) {
 			ASSERT(start<size, size_must_be_greater_than_start);
 			ASSERT(start+size<fbsiz, newsize_greater_than_bufsiz);
 			size_t i;
-			for (i=start;i<size;i++) {
-				this->fb[size]=value;
-			}
+			memset(fb+start, value, size);
+			//for (i=start;i<size;i++) {
+			//	this->fb[i]=value;
+			//}
 		}
 		void drawChar(const uint16_t x, const uint16_t y, uint8_t bool_value, const char c) {
 			bitmap(x, y, 1, 8, !!bool_value, FONT_SEL(pearlbasic_8x8, c));
@@ -324,7 +328,7 @@ class UC8253 {
 			char pstring[this->max_string_size];
 			va_list args;
 			char c;
-			uint16_t cx=x, cy=y, i;
+			uint16_t cx=x, cy=y, i=0;
 
 			va_start(args, fmt);
 			vsprintf(pstring, fmt, args);
@@ -365,12 +369,12 @@ class UC8253 {
 			}
 		}
 		void printf(const uint16_t x, const uint16_t y, const uint8_t bool_value, const char *fmt, va_list va_args) {
-			char *pstring;
+			char pstring[this->max_string_size];
 			char c;
-			uint16_t cx=x, cy=y, i;
+			uint16_t cx=x, cy=y, i=0;
 			va_list args;
 
-			va_copy(va_args, args);
+			va_copy(args, va_args);
 			vsprintf(pstring, fmt, args);
 
 			while ((c=*(pstring+i++))!=0) {
@@ -565,7 +569,7 @@ class UC8253 {
 			 * */
 		}
 		void line_h(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey, const uint8_t bool_value, const uint16_t dx, const uint16_t dy) {
-			uint16_t D=dy<<1-dx, y=sy, x;
+			uint16_t D=(dy<<1)-dx, y=sy, x;
 
 			for (x=sx;x<ex;x++) {
 				pixel(x, y, !!bool_value);
